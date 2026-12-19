@@ -39,11 +39,11 @@
       column-width: 240px;
       column-gap: 12px;
     }
+    .gallery figure { margin: 0 0 12px; break-inside: avoid; }
     .gallery img {
       width: 100%;
       height: auto;
       display: block;
-      margin-bottom: 12px;
       border-radius: 10px;
       background: #2b2b2b;
       cursor: zoom-in;
@@ -51,8 +51,15 @@
       transition: transform 0.2s;
     }
     .gallery img:hover { transform: scale(1.02); }
+    .gallery figcaption, #lightbox figcaption {
+      font-size: 0.85em;
+      color: #bbb;
+      margin-top: 5px;
+      text-align: center;
+    }
+    .gallery figcaption a, #lightbox figcaption a { color: #ff7eb6; text-decoration: none; }
+    .gallery figcaption a:hover, #lightbox figcaption a:hover { color: white; }
     .gallery .placeholder {
-      margin-bottom: 12px;
       padding: 30px 10px;
       border: 2px dashed #555;
       border-radius: 10px;
@@ -72,11 +79,13 @@
       z-index: 10;
       align-items: center;
       justify-content: center;
+      flex-direction: column;
       padding: 20px;
       cursor: zoom-out;
     }
     #lightbox.open { display: flex; }
-    #lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 8px; }
+    #lightbox figcaption { font-size: 1em; }
+    #lightbox img { max-width: 95vw; max-height: 86vh; border-radius: 8px; }
 
     a.back {
       margin-top: 10px;
@@ -105,13 +114,14 @@
 
   <a href="index.html" class="back">🔙 Back</a>
 
-  <div id="lightbox"><img alt=""></div>
+  <div id="lightbox"><img alt=""><div id="lbCap"></div></div>
 
   <script>
     // ================== USTAWIENIA ==================
     const BIRTH = { year: 2000, month: 10, day: 21 };   // urodziny Woolfcii: 21 października
     const GITHUB_REPO = "MrowAMatsuri/MrowA";           // użytkownik/repozytorium
     const GALLERY_DIR = "gallery";                      // folder z obrazkami
+    const CREDITS_FILE = GALLERY_DIR + "/credits.json";  // plik z autorami obrazków
     const IMG_EXT = /\.(png|jpe?g|gif|webp|avif)$/i;
     // lista awaryjna – używana tylko, gdy nie uda się pobrać listy z GitHuba
     const FALLBACK = [
@@ -152,7 +162,27 @@
     // ================== GALERIA ==================
     const gallery = document.getElementById('gallery');
 
-    function addImage(name) {
+    // podpis z autorem: link tylko jeśli adres zaczyna się od http:// lub https://
+    function makeCaption(credit) {
+      if (!credit || (!credit.artist && !credit.url)) return null;
+      const cap = document.createElement('figcaption');
+      cap.append('🎨 ');
+      const label = credit.artist || 'Artysta';
+      if (credit.url && /^https?:\/\//i.test(credit.url)) {
+        const a = document.createElement('a');
+        a.href = credit.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = label;
+        cap.append(a);
+      } else {
+        cap.append(label);
+      }
+      return cap;
+    }
+
+    function addImage(name, credit) {
+      const fig = document.createElement('figure');
       const img = document.createElement('img');
       img.src = GALLERY_DIR + '/' + encodeURIComponent(name);
       img.alt = 'Woolfcia';
@@ -163,13 +193,16 @@
         ph.textContent = 'Nie znaleziono: ' + name;
         img.replaceWith(ph);
       });
-      gallery.appendChild(img);
+      fig.appendChild(img);
+      const cap = makeCaption(credit);
+      if (cap) fig.appendChild(cap);
+      gallery.appendChild(fig);
     }
 
     async function loadGallery() {
-      let names;
+      let names, credits = {};
       try {
-        // pobiera listę plików z folderu gallery/ w repozytorium – nowe obrazki pojawiają się same
+        // lista plików z folderu gallery/ – nowe obrazki pojawiają się same
         const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${GALLERY_DIR}`);
         if (!r.ok) throw new Error(r.status);
         const files = await r.json();
@@ -177,16 +210,25 @@
       } catch (e) {
         names = FALLBACK;
       }
-      names.forEach(addImage);
+      try {
+        const r = await fetch(CREDITS_FILE, { cache: 'no-cache' });
+        if (r.ok) credits = await r.json();
+      } catch (e) { /* brak pliku z autorami – obrazki pokażą się bez podpisów */ }
+      names.forEach(n => addImage(n, credits[n]));
     }
     loadGallery();
 
     // ================== LIGHTBOX ==================
     const lb = document.getElementById('lightbox');
     const lbImg = lb.querySelector('img');
+    const lbCap = document.getElementById('lbCap');
     document.addEventListener('click', e => {
+      if (e.target.closest('a')) return;                 // kliknięcie w link do artysty – nie zamykaj
       if (e.target.matches('.gallery img')) {
         lbImg.src = e.target.src;
+        lbCap.replaceChildren();
+        const cap = e.target.closest('figure').querySelector('figcaption');
+        if (cap) lbCap.appendChild(cap.cloneNode(true));
         lb.classList.add('open');
       } else if (lb.classList.contains('open')) {
         lb.classList.remove('open');
