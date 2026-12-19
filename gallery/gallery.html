@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Relief:wght@400;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery – MrowA Matsuri</title>
+  <style>
+    body {
+      background-color: #2b2b2b;
+      color: white;
+      font-family: "Comic Relief", "Comic Sans MS", cursive;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1, h2 { text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); }
+    h1 { font-size: 2.5em; margin: 0 0 30px; text-align: center; }
+
+    .oc {
+      width: 100%;
+      max-width: 1100px;
+      background: #373737;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 40px;
+      box-sizing: border-box;
+    }
+    .oc h2 { margin: 0 0 12px; font-size: 1.8em; color: #ff7eb6; }
+    .oc .info { list-style: none; padding: 0; margin: 0 0 20px; color: #ddd; font-size: 1.1em; }
+    .oc .info li { margin: 4px 0; }
+
+    /* kolumny – obrazki zachowują swoje proporcje, nic nie jest przycinane */
+    .gallery {
+      column-width: 240px;
+      column-gap: 12px;
+    }
+    .gallery figure { margin: 0 0 12px; break-inside: avoid; }
+    .gallery img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      background: #2b2b2b;
+      cursor: zoom-in;
+      break-inside: avoid;
+      transition: transform 0.2s;
+    }
+    .gallery img:hover { transform: scale(1.02); }
+    .gallery figcaption, #lightbox figcaption {
+      font-size: 0.85em;
+      color: #bbb;
+      margin-top: 5px;
+      text-align: center;
+    }
+    .gallery figcaption a, #lightbox figcaption a { color: #ff7eb6; text-decoration: none; }
+    .gallery figcaption a:hover, #lightbox figcaption a:hover { color: white; }
+    .gallery .placeholder {
+      padding: 30px 10px;
+      border: 2px dashed #555;
+      border-radius: 10px;
+      color: #888;
+      text-align: center;
+      font-size: 0.85em;
+      break-inside: avoid;
+      word-break: break-all;
+    }
+
+    /* powiększenie obrazka po kliknięciu */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox figcaption { font-size: 1em; }
+    #lightbox img { max-width: 95vw; max-height: 86vh; border-radius: 8px; }
+
+    a.back {
+      margin-top: 10px;
+      color: #00cccc;
+      font-size: 1.2em;
+      text-decoration: none;
+    }
+    a.back:hover { color: white; }
+  </style>
+</head>
+<body>
+  <h1>Gallery 🎨</h1>
+
+  <section class="oc">
+    <h2>Woolfcia</h2>
+    <ul class="info">
+      <li>Wiek: <span id="age">26</span></li>
+      <li id="bday">🎂 Urodziny: 21 października</li>
+      <li>Gatunek: Grey Wolf</li>
+      <li>Ulubione rzeczy: Linkin Park, Low poly, Gaming</li>
+    </ul>
+
+    <!-- Obrazki ładują się same z folderu gallery/ (patrz skrypt na dole) -->
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <a href="index.html" class="back">🔙 Back</a>
+
+  <div id="lightbox"><img alt=""><div id="lbCap"></div></div>
+
+  <script>
+    // ================== USTAWIENIA ==================
+    const BIRTH = { year: 2000, month: 10, day: 21 };   // urodziny Woolfcii: 21 października
+    const GITHUB_REPO = "MrowAMatsuri/MrowA";           // użytkownik/repozytorium
+    const GALLERY_DIR = "gallery";                      // folder z obrazkami
+    const CREDITS_FILE = GALLERY_DIR + "/credits.json";  // plik z autorami obrazków
+    const IMG_EXT = /\.(png|jpe?g|gif|webp|avif)$/i;
+    // lista awaryjna – używana tylko, gdy nie uda się pobrać listy z GitHuba
+    const FALLBACK = [
+      "2024.10.22. - Wolfcia Halfbody commission.png",
+      "2026.03.12. - Mrowa Furry Portrait Commission.png",
+      "2026.11.11._-_Chibi_MrowA.webp",
+      "Fs-aAt1XgAEebH6.jpg",
+      "GYV_AQ4WQAEGz8K.jpg",
+      "Gq61-quWgAExHHn.png",
+      "Untitled1499_20261021191732.png",
+      "mrowafurry_cursedplus.png"
+    ];
+
+    // ================== WIEK + TIMER ==================
+    const ageEl = document.getElementById('age');
+    const bdayEl = document.getElementById('bday');
+    function updateAge() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const bdayStart = new Date(y, BIRTH.month - 1, BIRTH.day);          // 21.10 00:00
+      const bdayEnd = new Date(y, BIRTH.month - 1, BIRTH.day + 1);        // 22.10 00:00
+      const isToday = now >= bdayStart && now < bdayEnd;
+      const age = y - BIRTH.year - (now < bdayStart ? 1 : 0);
+      ageEl.textContent = age;
+
+      if (isToday) { bdayEl.textContent = '🎉 Dziś urodziny! 🎂'; return; }
+      const next = now < bdayStart ? bdayStart : new Date(y + 1, BIRTH.month - 1, BIRTH.day);
+      let diff = Math.floor((next - now) / 1000);
+      const d = Math.floor(diff / 86400); diff %= 86400;
+      const h = Math.floor(diff / 3600);  diff %= 3600;
+      const m = Math.floor(diff / 60);
+      const sec = diff % 60;
+      bdayEl.textContent = `🎂 Następne urodziny za: ${d} dni ${h} h ${m} min ${sec} s`;
+    }
+    updateAge();
+    setInterval(updateAge, 1000);
+
+    // ================== GALERIA ==================
+    const gallery = document.getElementById('gallery');
+
+    // podpis z autorem: link tylko jeśli adres zaczyna się od http:// lub https://
+    function makeCaption(credit) {
+      if (!credit || (!credit.artist && !credit.url)) return null;
+      const cap = document.createElement('figcaption');
+      cap.append('🎨 ');
+      const label = credit.artist || 'Artysta';
+      if (credit.url && /^https?:\/\//i.test(credit.url)) {
+        const a = document.createElement('a');
+        a.href = credit.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = label;
+        cap.append(a);
+      } else {
+        cap.append(label);
+      }
+      return cap;
+    }
+
+    function addImage(name, credit) {
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = GALLERY_DIR + '/' + encodeURIComponent(name);
+      img.alt = 'Woolfcia';
+      img.loading = 'lazy';
+      img.addEventListener('error', () => {
+        const ph = document.createElement('div');
+        ph.className = 'placeholder';
+        ph.textContent = 'Nie znaleziono: ' + name;
+        img.replaceWith(ph);
+      });
+      fig.appendChild(img);
+      const cap = makeCaption(credit);
+      if (cap) fig.appendChild(cap);
+      gallery.appendChild(fig);
+    }
+
+    async function loadGallery() {
+      let names, credits = {};
+      try {
+        // lista plików z folderu gallery/ – nowe obrazki pojawiają się same
+        const r = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${GALLERY_DIR}`);
+        if (!r.ok) throw new Error(r.status);
+        const files = await r.json();
+        names = files.filter(f => f.type === 'file' && IMG_EXT.test(f.name)).map(f => f.name);
+      } catch (e) {
+        names = FALLBACK;
+      }
+      try {
+        const r = await fetch(CREDITS_FILE, { cache: 'no-cache' });
+        if (r.ok) credits = await r.json();
+      } catch (e) { /* brak pliku z autorami – obrazki pokażą się bez podpisów */ }
+      names.forEach(n => addImage(n, credits[n]));
+    }
+    loadGallery();
+
+    // ================== LIGHTBOX ==================
+    const lb = document.getElementById('lightbox');
+    const lbImg = lb.querySelector('img');
+    const lbCap = document.getElementById('lbCap');
+    document.addEventListener('click', e => {
+      if (e.target.closest('a')) return;                 // kliknięcie w link do artysty – nie zamykaj
+      if (e.target.matches('.gallery img')) {
+        lbImg.src = e.target.src;
+        lbCap.replaceChildren();
+        const cap = e.target.closest('figure').querySelector('figcaption');
+        if (cap) lbCap.appendChild(cap.cloneNode(true));
+        lb.classList.add('open');
+      } else if (lb.classList.contains('open')) {
+        lb.classList.remove('open');
+      }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>
