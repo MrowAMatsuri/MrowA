@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Relief:wght@400;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gallery – MrowA Matsuri</title>
+  <style>
+    body {
+      background-color: #2b2b2b;
+      color: white;
+      font-family: "Comic Relief", "Comic Sans MS", cursive;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1, h2 { text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); }
+    h1 { font-size: 2.5em; margin: 0 0 30px; text-align: center; }
+
+    .oc {
+      width: 100%;
+      max-width: 1000px;
+      background: #373737;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 40px;
+      box-sizing: border-box;
+    }
+    .oc h2 { margin: 0 0 8px; font-size: 1.8em; color: #ff7eb6; }
+    .oc .desc { margin: 0 0 20px; line-height: 1.5; color: #ddd; }
+    .oc .info { list-style: none; padding: 0; margin: 0 0 20px; color: #ddd; }
+    .oc .info li { margin: 4px 0; }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+    }
+    .gallery figure { margin: 0; }
+    .gallery img, .gallery .placeholder {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+      background: #2b2b2b;
+      cursor: zoom-in;
+      transition: transform 0.2s;
+    }
+    .gallery img:hover { transform: scale(1.03); }
+    .gallery .placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      border: 2px dashed #555;
+      cursor: default;
+      text-align: center;
+      font-size: 0.9em;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    .gallery figcaption { font-size: 0.85em; color: #bbb; margin-top: 4px; text-align: center; }
+
+    /* powiększenie obrazka po kliknięciu */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 95vw; max-height: 85vh; border-radius: 8px; }
+    #lightbox p { margin: 12px 0 0; color: #ddd; }
+
+    a.back {
+      margin-top: 10px;
+      color: #00cccc;
+      font-size: 1.2em;
+      text-decoration: none;
+    }
+    a.back:hover { color: white; }
+  </style>
+</head>
+<body>
+  <h1>Gallery 🎨</h1>
+
+  <!--
+    JAK DODAĆ NOWĄ POSTAĆ:
+    Skopiuj cały blok <section class="oc"> ... </section>, zmień imię, opis i ścieżki do obrazków.
+    JAK DODAĆ OBRAZEK DO GALERII:
+    Wrzuć plik do folderu gallery/ i dodaj linijkę <figure><img ...></figure>.
+  -->
+
+  <section class="oc">
+    <h2>Nazwa postaci</h2>
+    <p class="desc">Krótki opis postaci – kim jest, jaki ma charakter, skąd się wzięła.</p>
+    <ul class="info">
+      <li>Wiek: ???</li>
+      <li>Gatunek: ???</li>
+      <li>Ulubione rzeczy: ???</li>
+    </ul>
+
+    <div class="gallery">
+      <figure>
+        <img src="gallery/postac1-1.png" alt="Nazwa postaci – ref sheet">
+        <figcaption>Ref sheet</figcaption>
+      </figure>
+      <figure>
+        <img src="gallery/postac1-2.png" alt="Nazwa postaci – szkic">
+        <figcaption>Szkic</figcaption>
+      </figure>
+      <figure>
+        <img src="gallery/postac1-3.png" alt="Nazwa postaci – ilustracja">
+        <figcaption>Ilustracja</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <a href="index.html" class="back">🔙 Back</a>
+
+  <div id="lightbox"><img alt=""><p></p></div>
+
+  <script>
+    // brak pliku obrazka -> pokaż ramkę zastępczą zamiast zepsutej ikonki
+    document.querySelectorAll('.gallery img').forEach(img => {
+      img.addEventListener('error', () => {
+        const ph = document.createElement('div');
+        ph.className = 'placeholder';
+        ph.textContent = 'Brak obrazka: ' + img.getAttribute('src');
+        img.replaceWith(ph);
+      });
+    });
+
+    // lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = lb.querySelector('img');
+    const lbCap = lb.querySelector('p');
+    document.addEventListener('click', e => {
+      if (e.target.matches('.gallery img')) {
+        lbImg.src = e.target.src;
+        lbImg.alt = e.target.alt;
+        lbCap.textContent = e.target.alt;
+        lb.classList.add('open');
+      } else if (lb.classList.contains('open')) {
+        lb.classList.remove('open');
+      }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>
