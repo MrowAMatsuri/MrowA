@@ -102,10 +102,10 @@
   <section class="oc">
     <h2>Woolfcia</h2>
     <ul class="info">
-      <li>Wiek: <span id="age">26</span></li>
-      <li id="bday">🎂 Urodziny: 21 października</li>
-      <li>Gatunek: Grey Wolf</li>
-      <li>Ulubione rzeczy: Linkin Park, Low poly, Gaming</li>
+      <li>Age: <span id="age">26</span></li>
+      <li id="bday">🎂 B-day: October 21</li>
+      <li>Species: Grey Wolf</li>
+      <li>Favorite things: Linkin Park, Low poly, Gaming</li>
     </ul>
 
     <!-- Obrazki ładują się same z folderu gallery/ (patrz skrypt na dole) -->
@@ -156,7 +156,7 @@
       const h = Math.floor(diff / 3600);  diff %= 3600;
       const m = Math.floor(diff / 60);
       const sec = diff % 60;
-      bdayEl.textContent = `🎂 Następne urodziny za: ${d} dni ${h} h ${m} min ${sec} s`;
+      bdayEl.textContent = `🎂 Birthday in ${d} dni ${h} h ${m} min ${sec} s`;
     }
     updateAge();
     setInterval(updateAge, 1000);
