@@ -156,7 +156,7 @@
       const h = Math.floor(diff / 3600);  diff %= 3600;
       const m = Math.floor(diff / 60);
       const sec = diff % 60;
-      bdayEl.textContent = `🎂 Birthday in ${d} dsys ${h} h ${m} min ${sec} s`;
+      bdayEl.textContent = `🎂 Birthday in ${d} days ${h} h ${m} min ${sec} s`;
     }
     updateAge();
     setInterval(updateAge, 1000);
